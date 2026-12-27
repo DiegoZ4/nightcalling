@@ -1,7 +1,7 @@
 # 03. Personajes
 
-**Estado:** aprobado
-**Depende de:** 02-controles, 07-hud
+**Estado:** implementado
+**Depende de:** 02-controles
 
 ## Objetivo
 
@@ -20,9 +20,10 @@ Cuatro personajes jugables, cada uno con un powerup pasivo propio y un ataque de
 
 - Cada personaje DEBE tener las mismas acciones base de `02-controles`.
 - Cada personaje DEBE tener su powerup pasivo activo mientras dure la partida.
-- El ataque de poder DEBE eliminar a todos los enemigos normales en pantalla (`07-hud`).
+- El ataque de poder de cada personaje DEBE aplicar el efecto de su fila de la tabla a los enemigos en pantalla.
 - Contra el jefe, el ataque de poder DEBE quitar 1/4 de su energía total (`05-jefe-final`).
 - Los powerups pasivos NO DEBEN volverse invencibilidad.
+- El personaje activo DEBE fijarse con `ACTIVE_CHARACTER` en `src/config.ts`, con valor `momia`, hasta que exista la selección de personaje.
 
 ## Valores de ajuste
 
@@ -34,6 +35,11 @@ Cuatro personajes jugables, cada uno con un powerup pasivo propio y un ataque de
 | `ARMADURA_DAMAGE_REDUCTION` | 0.25 | Supuesto. Reduce 25% del daño recibido. |
 | `GARRAS_RUN_DAMAGE_MULT` | 1.5 | Supuesto. |
 | `AULLIDO_ATTACK_SPEED_MULT` | 1.3 | Supuesto. Dura `AULLIDO_DURATION_MS`. |
+| `AULLIDO_DURATION_MS` | 5000 | Supuesto. Duración del aullido. |
+| `BLIND_DURATION_MS` | 5000 | Supuesto. Duración de la ceguera y de la lentitud de la tormenta de arena (Momia). |
+| `SLOW_MULT` | 0.5 | Supuesto. Velocidad de los enemigos afectados por la tormenta de arena (Momia). |
+| `STUN_DURATION_MS` | 1500 | Supuesto. Duración del aturdimiento de la descarga (Frankenstein). |
+| `DRACULA_POWER_STEAL` | 10 | Supuesto. Energía que roba el enjambre de murciélagos (Drácula) a cada enemigo afectado. |
 
 ## Casos límite
 
@@ -51,5 +57,5 @@ Cuatro personajes jugables, cada uno con un powerup pasivo propio y un ataque de
 
 ## Criterios de aceptación
 
-- [ ] Cada personaje activa su powerup pasivo y su ataque de poder.
-- [ ] Las pruebas de daño, curación y robo de vida usan valores de `src/config.ts`.
+- [x] Cada personaje activa su powerup pasivo y su ataque de poder.
+- [x] Las pruebas de daño, curación y robo de vida usan valores de `src/config.ts`.

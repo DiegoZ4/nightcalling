@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import {
+  ACTIVE_CHARACTER,
+  ATTACK_DURATION_MS,
   DOUBLE_TAP_MS,
   ENEMY_ATTACK_INTERVAL_MS,
   ENEMY_HIT_DAMAGE,
@@ -27,6 +29,16 @@ import {
 import { applyDamage } from '../game/energy';
 import { landHit, startAttack, tickAttack, type Attack, type AttackKind } from '../game/attack';
 import {
+  attackDurationFor,
+  drainEnergy,
+  incomingDamage,
+  passiveHealOnHit,
+  passiveStealOnHit,
+  powerEffectOf,
+  runDamageMultiplier,
+  type CharacterId,
+} from '../game/characters';
+import {
   attackKindFor,
   canFirePower,
   EMPTY_BUFFER,
@@ -37,7 +49,16 @@ import {
   type ButtonKind,
 } from '../game/input';
 import { jumpLift, stepJump } from '../game/jump';
-import { tickEnemyAttack } from '../game/enemy';
+import {
+  applyStatus,
+  canAttack,
+  canMove,
+  moveSpeedFor,
+  NO_STATUS,
+  tickEnemyAttack,
+  tickStatus,
+  type EnemyStatus,
+} from '../game/enemy';
 import { clamp, isInRange, moveToward } from '../game/movement';
 import { t } from '../i18n';
 
@@ -74,6 +95,9 @@ export class StageScene extends Phaser.Scene {
   private runDirection: -1 | 0 | 1 = 0;
   private jumpElapsedMs: number | null = null;
   private enemyAttackElapsedMs = 0;
+  private enemyStatus: EnemyStatus = NO_STATUS;
+  private buffMs = 0;
+  private readonly character: CharacterId = ACTIVE_CHARACTER;
   private resetting = false;
 
   constructor() {
@@ -91,6 +115,8 @@ export class StageScene extends Phaser.Scene {
     this.runDirection = 0;
     this.jumpElapsedMs = null;
     this.enemyAttackElapsedMs = 0;
+    this.enemyStatus = NO_STATUS;
+    this.buffMs = 0;
     this.resetting = false;
 
     this.cameras.main.setBackgroundColor(0x1a1a24);
@@ -132,6 +158,8 @@ export class StageScene extends Phaser.Scene {
   update(time: number, delta: number): void {
     if (this.resetting) return;
 
+    this.enemyStatus = tickStatus(this.enemyStatus, delta);
+    this.buffMs = Math.max(0, this.buffMs - delta);
     this.movePlayer(time, delta);
     this.updateJump(delta);
     this.updateAttacks(time, delta);
@@ -212,18 +240,42 @@ export class StageScene extends Phaser.Scene {
     ) {
       kind = 'power';
     }
-    const started = startAttack(this.attack, kind);
-    if (started !== this.attack && started?.kind === 'runAttack') this.runDirection = 0;
+    const started = startAttack(this.attack, kind, attackDurationFor(ATTACK_DURATION_MS, this.buffMs > 0));
+    if (started !== this.attack) {
+      if (started?.kind === 'runAttack') this.runDirection = 0;
+      if (started?.kind === 'power') this.applyPower();
+    }
     this.attack = started;
 
     if (this.attack) {
-      const hit = landHit(this.attack, this.isEnemyInRange(), this.enemyEnergy);
+      const hit = landHit(this.attack, this.isEnemyInRange(), this.enemyEnergy, runDamageMultiplier(this.character));
       this.attack = hit.attack;
       this.enemyEnergy = applyDamage(this.enemyEnergy, hit.damage);
+      if (hit.damage > 0) this.applyHitPassives();
       if (this.enemyEnergy <= 0 && this.enemy.visible) {
         this.enemy.setVisible(false).setActive(false);
       }
     }
+  }
+
+  private applyPower(): void {
+    const effect = powerEffectOf(this.character);
+    this.enemyStatus = applyStatus(this.enemyStatus, {
+      blindMs: effect.blindMs,
+      slowMs: effect.slowMs,
+      stunMs: effect.stunMs,
+    });
+    this.buffMs = Math.max(this.buffMs, effect.buffMs);
+    const drained = drainEnergy(this.enemyEnergy, this.playerEnergy, effect.stealEnergy, PLAYER_MAX_ENERGY);
+    this.enemyEnergy = drained.enemyEnergy;
+    this.playerEnergy = drained.playerEnergy;
+  }
+
+  private applyHitPassives(): void {
+    this.playerEnergy = passiveHealOnHit(this.character, this.playerEnergy, PLAYER_MAX_ENERGY);
+    const stolen = passiveStealOnHit(this.character, this.playerEnergy, this.enemyEnergy, PLAYER_MAX_ENERGY);
+    this.playerEnergy = stolen.playerEnergy;
+    this.enemyEnergy = stolen.enemyEnergy;
   }
 
   private drawPlayer(): void {
@@ -244,22 +296,22 @@ export class StageScene extends Phaser.Scene {
   private updateEnemy(delta: number): void {
     if (this.enemyEnergy <= 0) return;
 
-    if (!this.isEnemyInRange()) this.moveEnemy(delta);
+    if (canMove(this.enemyStatus) && !this.isEnemyInRange()) this.moveEnemy(delta);
 
     const tick = tickEnemyAttack(
       this.enemyAttackElapsedMs,
       delta,
-      this.isEnemyInRange(),
+      this.isEnemyInRange() && canAttack(this.enemyStatus),
       ENEMY_ATTACK_INTERVAL_MS,
     );
     this.enemyAttackElapsedMs = tick.elapsedMs;
     if (tick.attacks) {
-      this.playerEnergy = applyDamage(this.playerEnergy, ENEMY_HIT_DAMAGE);
+      this.playerEnergy = applyDamage(this.playerEnergy, incomingDamage(this.character, ENEMY_HIT_DAMAGE));
     }
   }
 
   private moveEnemy(delta: number): void {
-    const step = (ENEMY_SPEED * delta) / 1000;
+    const step = (moveSpeedFor(this.enemyStatus, ENEMY_SPEED) * delta) / 1000;
     this.enemy.x = moveToward(this.enemy.x, this.player.x, step);
     this.enemy.y = moveToward(this.enemy.y, this.playerY, step);
     this.enemy.setDepth(this.enemy.y);
