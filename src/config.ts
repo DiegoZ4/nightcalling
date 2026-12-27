@@ -31,3 +31,15 @@ export const JUMP_HEIGHT = 60; // Supuesto
 export const JUMP_ATTACK_SPEED = 200; // Supuesto
 export const POWER_BAR_MAX = 100;
 export const POWER_BAR_TEST_VALUE = 100; // Barra simulada hasta 07-hud
+
+export const ACTIVE_CHARACTER = 'momia';
+export const VENDAS_HEAL_PER_HIT = 2; // Supuesto
+export const COLMILLOS_STEAL_PER_HIT = 1; // Supuesto
+export const ARMADURA_DAMAGE_REDUCTION = 0.25; // Supuesto
+export const GARRAS_RUN_DAMAGE_MULT = 1.5; // Supuesto
+export const AULLIDO_ATTACK_SPEED_MULT = 1.3; // Supuesto
+export const AULLIDO_DURATION_MS = 5000; // Supuesto
+export const BLIND_DURATION_MS = 5000; // Supuesto
+export const SLOW_MULT = 0.5; // Supuesto
+export const STUN_DURATION_MS = 1500; // Supuesto
+export const DRACULA_POWER_STEAL = 10; // Supuesto
