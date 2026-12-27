@@ -1,6 +1,6 @@
 # 01. Esqueleto jugable (MVP técnico)
 
-**Estado:** borrador
+**Estado:** implementado
 **Depende de:** (ninguno)
 
 ## Objetivo
