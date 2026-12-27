@@ -5,12 +5,12 @@ Casa del Espanto: beat 'em up de terror estilo arcade (tipo Tortugas Ninja) con 
 ## Metodología: spec-driven (obligatoria)
 
 - Ningún código de juego (`src/`) se crea ni se modifica sin un spec en `specs/` con estado **aprobado**.
-- Flujo: `/spec` (entrevista con `grill-me` y borrador) → revisión del usuario → `/spec-approve` → `/spec-impl` → `/verify`.
+- Flujo: `/spec` (entrevista con `grill-me` y borrador) → revisión del usuario → `/spec-approve` → `/spec-impl` → `/verify` → `/spec-end`.
 - Estados válidos: `borrador`, `aprobado`, `implementado`.
 - Solo el usuario aprueba un spec. El agente nunca pasa un spec a `aprobado` por iniciativa propia.
 - Un spec no se implementa si él o cualquier spec que referencia (en `Depende de` o en sus requisitos) no está `aprobado` o `implementado`.
 - Una rama por spec: `spec/NN-nombre`, creada desde `main` al empezar `/spec-impl`. No se mergea a `main` hasta que `/verify` pase y el usuario lo pida.
-- Commits y merges solo cuando el usuario lo pida explícitamente.
+- Commits y merges solo cuando el usuario lo pida explícitamente. `/spec-end` es esa petición para cerrar un spec: verifica, marca `implementado`, hace commit y push. Nunca mergea a `main`.
 - Si un cambio contradice un spec aprobado, primero se actualiza el spec y se vuelve a aprobar.
 - Los specs se escriben en español. El código y los nombres técnicos en inglés.
 

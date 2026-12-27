@@ -11,7 +11,7 @@ description: Implementa un spec aprobado en src/, con pruebas y sin salirse del 
    - Abre cada uno y confirma que su estado es `aprobado` o `implementado`.
    - Si alguno está en `borrador` o no existe, DETENTE. Lista los specs bloqueantes y no escribas código.
 3. Lee `AGENTS.md` y la estructura actual de `src/`.
-4. Lista los requisitos (DEBE / NO DEBE) y los criterios de aceptación. Si algo es ambiguo, pregunta antes de implementar.
+4. Lista los requisitos (DEBE / NO DEBE) y los criterios de aceptación. Si algo es ambiguo, usa la skill `grill-me` para aclararlo antes de implementar (una pregunta de opción múltiple por turno).
 5. Crea o cambia a la rama `spec/NN-nombre` desde `main`. Si la rama ya existe, pregunta antes de reutilizarla. No hagas commits.
 
 ## Implementación

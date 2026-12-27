@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import {
+  DOUBLE_TAP_MS,
   ENEMY_ATTACK_INTERVAL_MS,
   ENEMY_HIT_DAMAGE,
   ENEMY_MAX_ENERGY,
@@ -12,12 +13,30 @@ import {
   FLOOR_TOP_Y,
   GAME_HEIGHT,
   GAME_WIDTH,
+  JUMP_ATTACK_SPEED,
+  JUMP_DURATION_MS,
+  JUMP_HEIGHT,
   PLAYER_MAX_ENERGY,
   PLAYER_SPEED,
   PLAYER_START_X,
+  POWER_BAR_MAX,
+  POWER_BAR_TEST_VALUE,
+  RUN_SPEED,
+  SIMULTANEOUS_MS,
 } from '../config';
 import { applyDamage } from '../game/energy';
 import { landHit, startAttack, tickAttack, type Attack, type AttackKind } from '../game/attack';
+import {
+  attackKindFor,
+  canFirePower,
+  EMPTY_BUFFER,
+  isDoubleTap,
+  readButtons,
+  speedFor,
+  type ButtonBuffer,
+  type ButtonKind,
+} from '../game/input';
+import { jumpLift, stepJump } from '../game/jump';
 import { tickEnemyAttack } from '../game/enemy';
 import { clamp, isInRange, moveToward } from '../game/movement';
 import { t } from '../i18n';
@@ -26,16 +45,34 @@ const BAR_WIDTH = 200;
 const BAR_HEIGHT = 12;
 const ENEMY_BAR_WIDTH = 40;
 
+const POSE_COLORS = { idle: 0x4aa3ff, run: 0xf4a261, jump: 0x7bd389 };
+const ATTACK_COLORS: Record<AttackKind, number> = {
+  punch: 0xffd166,
+  kick: 0xef476f,
+  special: 0x9b5de5,
+  runAttack: 0x06d6a0,
+  jumpAttack: 0x118ab2,
+  power: 0xffffff,
+};
+
 export class StageScene extends Phaser.Scene {
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
   private punchKey!: Phaser.Input.Keyboard.Key;
   private kickKey!: Phaser.Input.Keyboard.Key;
+  private jumpKey!: Phaser.Input.Keyboard.Key;
+  private powerKey!: Phaser.Input.Keyboard.Key;
   private player!: Phaser.GameObjects.Rectangle;
   private enemy!: Phaser.GameObjects.Rectangle;
   private bars!: Phaser.GameObjects.Graphics;
+  private playerY = FIGHTER_START_Y;
   private playerEnergy = PLAYER_MAX_ENERGY;
   private enemyEnergy = ENEMY_MAX_ENERGY;
   private attack: Attack | null = null;
+  private buttons: ButtonBuffer = EMPTY_BUFFER;
+  private rightTapAt: number | null = null;
+  private leftTapAt: number | null = null;
+  private runDirection: -1 | 0 | 1 = 0;
+  private jumpElapsedMs: number | null = null;
   private enemyAttackElapsedMs = 0;
   private resetting = false;
 
@@ -44,9 +81,15 @@ export class StageScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.playerY = FIGHTER_START_Y;
     this.playerEnergy = PLAYER_MAX_ENERGY;
     this.enemyEnergy = ENEMY_MAX_ENERGY;
     this.attack = null;
+    this.buttons = EMPTY_BUFFER;
+    this.rightTapAt = null;
+    this.leftTapAt = null;
+    this.runDirection = 0;
+    this.jumpElapsedMs = null;
     this.enemyAttackElapsedMs = 0;
     this.resetting = false;
 
@@ -60,7 +103,7 @@ export class StageScene extends Phaser.Scene {
     floor.lineBetween(0, FLOOR_BOTTOM_Y, GAME_WIDTH, FLOOR_BOTTOM_Y);
 
     this.player = this.add
-      .rectangle(PLAYER_START_X, FIGHTER_START_Y, FIGHTER_WIDTH, FIGHTER_HEIGHT, 0x4aa3ff)
+      .rectangle(PLAYER_START_X, FIGHTER_START_Y, FIGHTER_WIDTH, FIGHTER_HEIGHT, POSE_COLORS.idle)
       .setOrigin(0.5, 1)
       .setDepth(FIGHTER_START_Y);
 
@@ -72,8 +115,10 @@ export class StageScene extends Phaser.Scene {
     const keyboard = this.input.keyboard;
     if (!keyboard) throw new Error('Teclado no disponible');
     this.cursors = keyboard.createCursorKeys();
-    this.punchKey = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.J);
-    this.kickKey = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.K);
+    this.punchKey = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.A);
+    this.kickKey = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.S);
+    this.jumpKey = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.D);
+    this.powerKey = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
 
     this.bars = this.add.graphics().setDepth(GAME_HEIGHT + 1);
     this.add
@@ -84,12 +129,14 @@ export class StageScene extends Phaser.Scene {
       .setDepth(GAME_HEIGHT + 1);
   }
 
-  update(_time: number, delta: number): void {
+  update(time: number, delta: number): void {
     if (this.resetting) return;
 
-    this.movePlayer(delta);
-    this.updateAttacks(delta);
+    this.movePlayer(time, delta);
+    this.updateJump(delta);
+    this.updateAttacks(time, delta);
     this.updateEnemy(delta);
+    this.drawPlayer();
     this.drawBars();
 
     if (this.playerEnergy <= 0) {
@@ -98,7 +145,26 @@ export class StageScene extends Phaser.Scene {
     }
   }
 
-  private movePlayer(delta: number): void {
+  private get running(): boolean {
+    return this.runDirection !== 0;
+  }
+
+  private updateRun(now: number): void {
+    if (Phaser.Input.Keyboard.JustDown(this.cursors.right)) {
+      if (isDoubleTap(this.rightTapAt, now, DOUBLE_TAP_MS)) this.runDirection = 1;
+      this.rightTapAt = now;
+    }
+    if (Phaser.Input.Keyboard.JustDown(this.cursors.left)) {
+      if (isDoubleTap(this.leftTapAt, now, DOUBLE_TAP_MS)) this.runDirection = -1;
+      this.leftTapAt = now;
+    }
+    if (this.runDirection === 1 && !this.cursors.right.isDown) this.runDirection = 0;
+    if (this.runDirection === -1 && !this.cursors.left.isDown) this.runDirection = 0;
+  }
+
+  private movePlayer(now: number, delta: number): void {
+    this.updateRun(now);
+
     let dirX = 0;
     let dirY = 0;
     if (this.cursors.left.isDown) dirX -= 1;
@@ -106,30 +172,72 @@ export class StageScene extends Phaser.Scene {
     if (this.cursors.up.isDown) dirY -= 1;
     if (this.cursors.down.isDown) dirY += 1;
 
+    const seconds = delta / 1000;
+    if (this.attack?.kind === 'jumpAttack') {
+      this.player.x = clamp(this.player.x + (dirX || 1) * JUMP_ATTACK_SPEED * seconds, 0, GAME_WIDTH);
+    }
+
     const length = Math.hypot(dirX, dirY);
     if (length === 0) return;
 
-    const step = (PLAYER_SPEED * delta) / 1000;
+    const speed = speedFor(this.runDirection, dirX, RUN_SPEED, PLAYER_SPEED);
+    const step = speed * seconds;
     this.player.x = clamp(this.player.x + (dirX / length) * step, 0, GAME_WIDTH);
-    this.player.y = clamp(this.player.y + (dirY / length) * step, FLOOR_TOP_Y, FLOOR_BOTTOM_Y);
-    this.player.setDepth(this.player.y);
+    this.playerY = clamp(this.playerY + (dirY / length) * step, FLOOR_TOP_Y, FLOOR_BOTTOM_Y);
   }
 
-  private updateAttacks(delta: number): void {
+  private updateJump(delta: number): void {
+    this.jumpElapsedMs = stepJump(
+      this.jumpElapsedMs,
+      Phaser.Input.Keyboard.JustDown(this.jumpKey),
+      delta,
+      JUMP_DURATION_MS,
+    );
+  }
+
+  private updateAttacks(now: number, delta: number): void {
     if (this.attack) this.attack = tickAttack(this.attack, delta);
 
-    const pressed: AttackKind[] = [];
+    const pressed: ButtonKind[] = [];
     if (Phaser.Input.Keyboard.JustDown(this.punchKey)) pressed.push('punch');
     if (Phaser.Input.Keyboard.JustDown(this.kickKey)) pressed.push('kick');
-    this.attack = startAttack(this.attack, pressed);
+    const result = readButtons(this.buttons, pressed, now, SIMULTANEOUS_MS, this.attack !== null);
+    this.buttons = result.buffer;
+
+    let kind = attackKindFor(result.start, { running: this.running, airborne: this.jumpElapsedMs !== null });
+    if (
+      kind === null &&
+      Phaser.Input.Keyboard.JustDown(this.powerKey) &&
+      canFirePower(POWER_BAR_TEST_VALUE, POWER_BAR_MAX)
+    ) {
+      kind = 'power';
+    }
+    const started = startAttack(this.attack, kind);
+    if (started !== this.attack && started?.kind === 'runAttack') this.runDirection = 0;
+    this.attack = started;
 
     if (this.attack) {
-      const result = landHit(this.attack, this.isEnemyInRange(), this.enemyEnergy);
-      this.attack = result.attack;
-      this.enemyEnergy = applyDamage(this.enemyEnergy, result.damage);
+      const hit = landHit(this.attack, this.isEnemyInRange(), this.enemyEnergy);
+      this.attack = hit.attack;
+      this.enemyEnergy = applyDamage(this.enemyEnergy, hit.damage);
       if (this.enemyEnergy <= 0 && this.enemy.visible) {
         this.enemy.setVisible(false).setActive(false);
       }
+    }
+  }
+
+  private drawPlayer(): void {
+    this.player.y = this.playerY - jumpLift(this.jumpElapsedMs, JUMP_DURATION_MS, JUMP_HEIGHT);
+    this.player.setDepth(this.playerY);
+
+    if (this.attack) {
+      this.player.setFillStyle(ATTACK_COLORS[this.attack.kind]);
+    } else if (this.jumpElapsedMs !== null) {
+      this.player.setFillStyle(POSE_COLORS.jump);
+    } else if (this.running) {
+      this.player.setFillStyle(POSE_COLORS.run);
+    } else {
+      this.player.setFillStyle(POSE_COLORS.idle);
     }
   }
 
@@ -153,12 +261,12 @@ export class StageScene extends Phaser.Scene {
   private moveEnemy(delta: number): void {
     const step = (ENEMY_SPEED * delta) / 1000;
     this.enemy.x = moveToward(this.enemy.x, this.player.x, step);
-    this.enemy.y = moveToward(this.enemy.y, this.player.y, step);
+    this.enemy.y = moveToward(this.enemy.y, this.playerY, step);
     this.enemy.setDepth(this.enemy.y);
   }
 
   private isEnemyInRange(): boolean {
-    return isInRange(this.player.x, this.player.y, this.enemy.x, this.enemy.y);
+    return isInRange(this.player.x, this.playerY, this.enemy.x, this.enemy.y);
   }
 
   private drawBars(): void {

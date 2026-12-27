@@ -21,3 +21,13 @@ export const ATTACK_DURATION_MS = 300;
 
 export const ATTACK_RANGE_X = 40;
 export const ATTACK_RANGE_Y = 16;
+
+export const DOUBLE_TAP_MS = 250; // Supuesto
+export const SIMULTANEOUS_MS = 60; // Supuesto
+export const RUN_SPEED = 280; // Supuesto
+export const RUN_ATTACK_DAMAGE = 15; // Supuesto
+export const JUMP_DURATION_MS = 500; // Supuesto
+export const JUMP_HEIGHT = 60; // Supuesto
+export const JUMP_ATTACK_SPEED = 200; // Supuesto
+export const POWER_BAR_MAX = 100;
+export const POWER_BAR_TEST_VALUE = 100; // Barra simulada hasta 07-hud
