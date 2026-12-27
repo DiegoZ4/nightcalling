@@ -32,6 +32,7 @@ import {
   EMPTY_BUFFER,
   isDoubleTap,
   readButtons,
+  speedFor,
   type ButtonBuffer,
   type ButtonKind,
 } from '../game/input';
@@ -179,7 +180,7 @@ export class StageScene extends Phaser.Scene {
     const length = Math.hypot(dirX, dirY);
     if (length === 0) return;
 
-    const speed = this.running ? RUN_SPEED : PLAYER_SPEED;
+    const speed = speedFor(this.runDirection, dirX, RUN_SPEED, PLAYER_SPEED);
     const step = speed * seconds;
     this.player.x = clamp(this.player.x + (dirX / length) * step, 0, GAME_WIDTH);
     this.playerY = clamp(this.playerY + (dirY / length) * step, FLOOR_TOP_Y, FLOOR_BOTTOM_Y);
@@ -211,7 +212,9 @@ export class StageScene extends Phaser.Scene {
     ) {
       kind = 'power';
     }
-    this.attack = startAttack(this.attack, kind);
+    const started = startAttack(this.attack, kind);
+    if (started !== this.attack && started?.kind === 'runAttack') this.runDirection = 0;
+    this.attack = started;
 
     if (this.attack) {
       const hit = landHit(this.attack, this.isEnemyInRange(), this.enemyEnergy);

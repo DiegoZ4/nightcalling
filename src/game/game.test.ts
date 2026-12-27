@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ATTACK_DURATION_MS, ENEMY_ATTACK_INTERVAL_MS, PUNCH_DAMAGE, RUN_ATTACK_DAMAGE } from '../config';
 import { applyDamage } from './energy';
 import { landHit, startAttack, tickAttack } from './attack';
-import { attackKindFor, canFirePower, EMPTY_BUFFER, isDoubleTap, readButtons } from './input';
+import { attackKindFor, canFirePower, EMPTY_BUFFER, isDoubleTap, readButtons, speedFor } from './input';
 import { jumpLift, stepJump } from './jump';
 import { tickEnemyAttack } from './enemy';
 import { clamp, isInRange, moveToward } from './movement';
@@ -131,6 +131,14 @@ describe('A + B', () => {
     expect(attackKindFor('punch', { running: false, airborne: true })).toBe('jumpAttack');
     expect(attackKindFor('special', { running: true, airborne: true })).toBe('special');
     expect(attackKindFor(null, { running: true, airborne: true })).toBeNull();
+  });
+});
+
+describe('velocidad al correr', () => {
+  it('solo se corre en la dirección de carrera', () => {
+    expect(speedFor(1, 1, 280, 160)).toBe(280);
+    expect(speedFor(1, -1, 280, 160)).toBe(160);
+    expect(speedFor(0, 1, 280, 160)).toBe(160);
   });
 });
 

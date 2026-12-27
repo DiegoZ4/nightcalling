@@ -29,7 +29,11 @@ Definir las acciones del jugador en teclado. Los controles táctiles se definen 
 - Si A y B se pulsan en el mismo momento, DEBE ejecutar el ataque especial del personaje.
 - Si el jugador pulsa dos veces → o dos veces ←, DEBE entrar en modo correr en esa dirección. En modo correr, A o B DEBEN ejecutar un ataque de carrera. Un ataque de carrera que conecta DEBE quitar `RUN_ATTACK_DAMAGE` de energía al enemigo, más que la piña.
 - En modo correr, el jugador DEBE salir de ese modo al soltar la flecha de esa dirección.
-- La UI DEBE mostrar las teclas de la tabla en el texto de controles de la escena (`stage.controls`), con A, S y D para piña, patada y salto.
+- Al ejecutar un ataque de carrera, el jugador DEBE salir del modo correr. Para volver a correr DEBE repetir el doble toque.
+- En modo correr, el movimiento en la dirección de carrera DEBE usar `RUN_SPEED`. El resto del movimiento DEBE usar `PLAYER_SPEED`.
+- El especial, el salto de ataque y el poder NO DEBEN quitar energía. Solo tienen hitbox.
+- Si el jugador salta y pulsa A o B sin ninguna flecha pulsada, el salto de ataque DEBE avanzar hacia la derecha.
+- La UI DEBE mostrar las teclas de la tabla en el texto de controles de la escena (`stage.controls`): A, S y D para piña, patada y salto; Espacio para el poder; y el doble toque → o ← para correr.
 - Espacio DEBE disparar el ataque de poder solo cuando la barra de poder esté llena (`07-hud`).
 - Si la barra no está llena, Espacio NO DEBE hacer nada.
 

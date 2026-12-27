@@ -15,6 +15,10 @@ export function isDoubleTap(previousTapAt: number | null, now: number, windowMs:
   return previousTapAt !== null && now - previousTapAt <= windowMs;
 }
 
+export function speedFor(runDirection: -1 | 0 | 1, dirX: number, runSpeed: number, walkSpeed: number): number {
+  return runDirection !== 0 && dirX === runDirection ? runSpeed : walkSpeed;
+}
+
 export function canFirePower(power: number, max: number): boolean {
   return power >= max;
 }
