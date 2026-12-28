@@ -20,7 +20,7 @@ import {
   PLAYER_MAX_ENERGY,
   PLAYER_SPEED,
   PLAYER_START_X,
-  POWER_BAR_MAX,
+  POWER_MAX,
   POWER_BAR_TEST_VALUE,
   RUN_SPEED,
   SIMULTANEOUS_MS,
@@ -179,7 +179,7 @@ export class StageScene extends Phaser.Scene {
     this.buttons = result.buffer;
 
     let kind = attackKindFor(result.start, { running: this.controls.running, airborne: this.jumpElapsedMs !== null });
-    if (kind === null && frame.powerPressed && canFirePower(POWER_BAR_TEST_VALUE, POWER_BAR_MAX)) {
+    if (kind === null && frame.powerPressed && canFirePower(POWER_BAR_TEST_VALUE, POWER_MAX)) {
       kind = 'power';
     }
     const started = startAttack(this.attack, kind, attackDurationFor(ATTACK_DURATION_MS, this.buffMs > 0));

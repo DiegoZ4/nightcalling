@@ -8,11 +8,12 @@ import {
   GAME_WIDTH,
   JUMP_DURATION_MS,
   JUMP_HEIGHT,
+  LIVES,
   PLAYER_MAX_ENERGY,
   PLAYER_SPEED,
-  POWER_BAR_MAX,
+  POWER_MAX,
+  POWER_PER_HIT,
   WAVE_END_MARGIN_PX,
-  POWER_BAR_TEST_VALUE,
   RUN_SPEED,
   SIMULTANEOUS_MS,
 } from '../config';
@@ -20,7 +21,9 @@ import { applyDamage } from '../game/energy';
 import { landHit, startAttack, tickAttack, type Attack } from '../game/attack';
 import { attackKindFor, canFirePower, EMPTY_BUFFER, readButtons, speedFor, type ButtonBuffer, type ButtonKind } from '../game/input';
 import { jumpLift, stepJump } from '../game/jump';
+import { resolveEnergy } from '../game/lives';
 import { clamp, isInRange } from '../game/movement';
+import { gainPower, spendPower } from '../game/power';
 import { clampDepth, depthRange, STAGE_SEQUENCE, stageWidth, tramoStartX, type ZoneId } from '../game/stage';
 import {
   enemyDefeated,
@@ -38,6 +41,9 @@ import { t } from '../i18n';
 import type { TextKey } from '../i18n/es';
 import { FighterControls, type ControlFrame } from './fighterControls';
 import { ATTACK_COLORS, POSE_COLORS } from './fighterColors';
+import { Hud } from './Hud';
+
+const GAME_OVER_EVENT = 'game-over';
 
 const ZONE_COLORS: Record<ZoneId, number> = {
   interior: 0xf4c7c3,
@@ -55,8 +61,6 @@ const ZONE_NAME_KEYS: Record<ZoneId, TextKey> = {
 
 const ENEMY_PLACEHOLDER_COLOR = 0xc0392b;
 const ESCENARIO_START_X = FIGHTER_WIDTH / 2;
-const BAR_WIDTH = 200;
-const BAR_HEIGHT = 12;
 const ENEMY_BAR_WIDTH = 40;
 
 interface Enemy {
@@ -68,10 +72,13 @@ interface Enemy {
 export class Escenario1Scene extends Phaser.Scene {
   private controls!: FighterControls;
   private player!: Phaser.GameObjects.Rectangle;
-  private energyBar!: Phaser.GameObjects.Graphics;
   private enemyBars!: Phaser.GameObjects.Graphics;
+  private hud!: Hud;
   private playerY = 0;
   private playerEnergy = PLAYER_MAX_ENERGY;
+  private lives = LIVES;
+  private power = 0;
+  private gameOver = false;
   private jumpElapsedMs: number | null = null;
   private attack: Attack | null = null;
   private buttons: ButtonBuffer = EMPTY_BUFFER;
@@ -89,6 +96,9 @@ export class Escenario1Scene extends Phaser.Scene {
     const range = depthRange();
     this.playerY = (range.minY + range.maxY) / 2;
     this.playerEnergy = PLAYER_MAX_ENERGY;
+    this.lives = LIVES;
+    this.power = 0;
+    this.gameOver = false;
     this.jumpElapsedMs = null;
     this.attack = null;
     this.buttons = EMPTY_BUFFER;
@@ -124,11 +134,7 @@ export class Escenario1Scene extends Phaser.Scene {
     this.controls = new FighterControls(this);
 
     this.enemyBars = this.add.graphics().setDepth(GAME_HEIGHT);
-    this.energyBar = this.add.graphics().setScrollFactor(0).setDepth(GAME_HEIGHT + 1);
-    this.add
-      .text(16, 14, t('hud.player_energy'), { fontFamily: 'monospace', fontSize: '14px', color: '#ffffff' })
-      .setScrollFactor(0)
-      .setDepth(GAME_HEIGHT + 1);
+    this.hud = new Hud(this);
     this.add
       .text(16, GAME_HEIGHT - 28, t('stage.controls'), { fontFamily: 'monospace', fontSize: '14px', color: '#cfcfe0' })
       .setScrollFactor(0)
@@ -136,15 +142,28 @@ export class Escenario1Scene extends Phaser.Scene {
   }
 
   update(time: number, delta: number): void {
+    if (this.gameOver) return;
+
     this.checkWaveStart(this.currentTramoIndex());
     const frame = this.controls.read(time);
     this.movePlayer(frame, delta);
     this.jumpElapsedMs = stepJump(this.jumpElapsedMs, frame.jumpPressed, delta, JUMP_DURATION_MS);
     this.updateAttacks(time, delta, frame);
+    this.checkEnergy();
     this.followPlayer();
     this.drawPlayer();
-    this.drawEnergyBar();
+    this.hud.draw({ energy: this.playerEnergy, lives: this.lives, power: this.power, boss: null });
     this.drawEnemyBars();
+  }
+
+  private checkEnergy(): void {
+    const outcome = resolveEnergy(this.lives, this.playerEnergy, PLAYER_MAX_ENERGY);
+    this.lives = outcome.lives;
+    this.playerEnergy = outcome.energy;
+    if (!outcome.gameOver) return;
+
+    this.gameOver = true;
+    this.events.emit(GAME_OVER_EVENT);
   }
 
   private followPlayer(): void {
@@ -258,11 +277,12 @@ export class Escenario1Scene extends Phaser.Scene {
       running: this.controls.running,
       airborne: this.jumpElapsedMs !== null,
     });
-    if (kind === null && frame.powerPressed && canFirePower(POWER_BAR_TEST_VALUE, POWER_BAR_MAX)) {
+    if (kind === null && frame.powerPressed && canFirePower(this.power, POWER_MAX)) {
       kind = 'power';
     }
     const started = startAttack(this.attack, kind, ATTACK_DURATION_MS);
     if (started !== this.attack && started?.kind === 'runAttack') this.controls.stopRun();
+    if (started !== this.attack && started?.kind === 'power') this.power = spendPower(this.power, POWER_MAX);
     this.attack = started;
 
     if (this.attack) this.resolveHits();
@@ -275,6 +295,7 @@ export class Escenario1Scene extends Phaser.Scene {
       const hit = landHit(this.attack, inRange, enemy.energy);
       this.attack = hit.attack;
       if (hit.damage > 0) {
+        this.power = gainPower(this.power, POWER_MAX, POWER_PER_HIT);
         enemy.energy = applyDamage(enemy.energy, hit.damage);
         if (enemy.energy <= 0) this.onEnemyDefeated(enemy);
       }
@@ -323,13 +344,5 @@ export class Escenario1Scene extends Phaser.Scene {
       this.enemyBars.fillStyle(0xe74c3c, 1);
       this.enemyBars.fillRect(x, y, ENEMY_BAR_WIDTH * clamp(enemy.energy / enemy.maxEnergy, 0, 1), 6);
     }
-  }
-
-  private drawEnergyBar(): void {
-    this.energyBar.clear();
-    this.energyBar.fillStyle(0x000000, 0.6);
-    this.energyBar.fillRect(16, 36, BAR_WIDTH, BAR_HEIGHT);
-    this.energyBar.fillStyle(0x3cd070, 1);
-    this.energyBar.fillRect(16, 36, BAR_WIDTH * clamp(this.playerEnergy / PLAYER_MAX_ENERGY, 0, 1), BAR_HEIGHT);
   }
 }
