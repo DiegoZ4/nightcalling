@@ -34,6 +34,7 @@ Pantalla que aparece al perder las 3 vidas. Muestra el fin de la partida y permi
 
 - Si el jugador pulsa Enter muy rápido al entrar, la selección NO DEBE activarse sin que el botón esté visible.
 - La pantalla NO DEBE aparecer mientras le quedan vidas al jugador.
+- Si la última vida se pierde durante la pelea con el jefe final (`05-jefe-final`), la pantalla DEBE aparecer igualmente, sin importar la fase ni la energía del jefe. Al reintentar, el jugador vuelve al escenario 1.
 
 ## Supuestos
 
