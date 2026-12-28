@@ -76,3 +76,12 @@ export const HURT_DURATION_MS = 200;
 export const BOSS_MAX_ENERGY = 400; // Supuesto
 export const BOSS_PHASE2_THRESHOLD = 0.5;
 export const BOSS_POWER_DAMAGE_FRACTION = 0.25;
+
+export const ZONE_SCREENS = 1.5;
+export const BOSS_ROOM_SCREENS = 1;
+export const ZONE_DEPTH_MIN_PCT = 0.4;
+export const ZONE_DEPTH_MAX_PCT = 0.9;
+export const BOSS_ENTRY_FADE_MS = 1000;
+export const WAVE_START_SCROLL_PX = 200;
+export const WAVE_SPACING_PX = 400;
+export const WAVE_END_MARGIN_PX = 200;

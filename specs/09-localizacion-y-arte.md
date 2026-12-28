@@ -24,6 +24,12 @@
 - [ ] Resolución del fondo y escala de juego.
 - [ ] Paleta de colores aprobada (máximo de colores por personaje y compartida).
 - [ ] Tono de sombras y luces del escenario.
+- [ ] Resolución de pantalla para convertir a píxeles la franja de profundidad de `06-escenario-1` (`ZONE_DEPTH_MIN_PCT` y `ZONE_DEPTH_MAX_PCT`).
+
+## Trabajo pendiente desde 06-escenario-1
+
+- [x] Colores pastel de placeholder por zona: elegidos en `06-escenario-1` (Interior rosa, Patio azul, Vivero verde, Sala del jefe morado). Revisar en la revisión de arte.
+- [ ] Añadir las claves `zone.interior`, `zone.patio`, `zone.vivero` y `zone.boss` a `src/i18n/` como textos de placeholder para pruebas, según la tabla de `06-escenario-1`. No se traducen al inglés salvo que pasen al juego final.
 
 ## Requisitos
 

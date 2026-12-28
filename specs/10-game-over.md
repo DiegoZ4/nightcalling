@@ -38,7 +38,7 @@ Pantalla que aparece al perder las 3 vidas. Muestra el fin de la partida y permi
 
 ## Supuestos
 
-- "Reintentar" reinicia el escenario 1 desde el inicio, no desde la zona donde murió. Se revisa si el spec del escenario define puntos de control.
+- "Reintentar" reinicia el escenario 1 desde el inicio, no desde la zona donde murió. `06-escenario-1` no define puntos de control, así que esta regla queda confirmada.
 - La barra de poder vuelve a 0 al reintentar.
 
 ## Fuera de alcance
@@ -52,3 +52,4 @@ Pantalla que aparece al perder las 3 vidas. Muestra el fin de la partida y permi
 - [ ] Al perder las 3 vidas aparece la pantalla de Game Over.
 - [ ] Reintentar reinicia el escenario 1 con el mismo personaje y 3 vidas.
 - [ ] Volver al inicio lleva a la pantalla de inicio.
+- [ ] Reintentar tras perder la última vida en cualquier zona del escenario 1 empieza desde el inicio del escenario, sin puntos de control (trabajo pendiente desde `06-escenario-1`).
