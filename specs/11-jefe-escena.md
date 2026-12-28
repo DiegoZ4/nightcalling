@@ -57,6 +57,7 @@ Llevar al juego la pelea contra el jefe final: sus ataques, su barra de energía
 ## Supuestos
 
 - Los valores de ajuste son propuestas para ajustar en pruebas.
+- Trabajo pendiente desde `06-escenario-1`: el jefe aparece con un fade de entrada, por ser un fantasma. La pelea empieza al terminar el fade. Definir la duración del fade en la tabla de valores.
 - La pelea empieza al entrar el jefe; la forma de entrar depende de `06-escenario-1`, que aún no está aprobado.
 
 ## Criterios de aceptación
