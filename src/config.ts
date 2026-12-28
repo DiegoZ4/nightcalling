@@ -72,3 +72,7 @@ export const PLANTA_ATTACK_INTERVAL_MS = 2000;
 export const BAT_BOB_AMPLITUDE_PX = 30;
 export const BAT_BOB_PERIOD_MS = 1200;
 export const HURT_DURATION_MS = 200;
+
+export const BOSS_MAX_ENERGY = 400; // Supuesto
+export const BOSS_PHASE2_THRESHOLD = 0.5;
+export const BOSS_POWER_DAMAGE_FRACTION = 0.25;

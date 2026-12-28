@@ -1,30 +1,22 @@
 # 05. Jefe final
 
-**Estado:** aprobado
-**Depende de:** 03-personajes, 07-hud, 10-game-over
+**Estado:** implementado
+**Depende de:** 03-personajes
 
 ## Objetivo
 
-Un jefe final al terminar el escenario. Es un fantasma musculoso.
+Reglas de energía y fases del jefe final: cuánto le quita el poder del jugador, cuándo entra en fase 2 y cuándo queda derrotado. Los ataques, la barra del HUD, la pantalla de victoria y el Game Over de la pelea están en `11-jefe-escena`.
 
 ## Identidad
 
 - Nombre provisional: *El Espectro Culturista* (ES) / *The Muscle Specter* (EN). Clave de localización: `boss.name`.
 
-## Mecánicas
-
-- **Embestida:** carga en línea recta contra el jugador y puede chocar con él.
-- **Golpe de suelo:** onda de choque que obliga a saltar para evitarla.
-- **Ectoplasma:** lanza bolas en tres direcciones.
-- **Fase 2 (al 50% de energía):** más rápido y combina ataques en secuencia.
-
 ## Requisitos
 
-- El jefe DEBE tener una barra de energía visible en el HUD (`07-hud`).
 - Cada uso del ataque de poder del jugador DEBE quitarle 1/4 de su energía total.
-- Al llegar a 0 de energía, el jefe DEBE completar el escenario.
-- El jefe DEBE entrar en fase 2 al 50% de energía, una sola vez.
 - El jefe NO DEBE ser eliminado por el ataque de poder de forma instantánea.
+- El jefe DEBE entrar en fase 2 al 50% de energía, una sola vez.
+- Al llegar a 0 de energía, el jefe DEBE quedar derrotado.
 
 ## Valores de ajuste
 
@@ -37,7 +29,13 @@ Un jefe final al terminar el escenario. Es un fantasma musculoso.
 ## Casos límite
 
 - Si el jugador usa el poder dos veces seguidas, el segundo uso DEBE descontar 1/4 de la energía total igualmente.
-- Si el jugador pierde su última vida durante la pelea, DEBE ir a la pantalla de Game Over (`10-game-over`).
+
+## Fuera de alcance
+
+- Mecánicas de ataque del jefe, fase 2 en combate y pausas: `11-jefe-escena`.
+- Barra de energía en el HUD: `11-jefe-escena` (usa `07-hud`).
+- Pantalla de victoria: `11-jefe-escena`.
+- Game Over al perder la última vida en la pelea: `11-jefe-escena` (usa `10-game-over`).
 
 ## Supuestos
 
@@ -45,6 +43,6 @@ Un jefe final al terminar el escenario. Es un fantasma musculoso.
 
 ## Criterios de aceptación
 
-- [ ] El daño del poder contra el jefe es exactamente 1/4 de su energía total.
-- [ ] La fase 2 se activa una sola vez al 50%.
-- [ ] Las pruebas de daño del jefe están en `src/game/`.
+- [x] El daño del poder contra el jefe es exactamente 1/4 de su energía total.
+- [x] La fase 2 se activa una sola vez al 50%.
+- [x] Las pruebas de daño del jefe están en `src/game/`.
