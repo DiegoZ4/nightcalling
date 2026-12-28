@@ -1,5 +1,6 @@
 export const es = {
   'hud.player_energy': 'Energía',
+  'hud.powerReady': 'Poder listo: pulsa Espacio',
   'stage.controls': '←→↑↓ mover · A pegar · S patear · D saltar · Espacio poder · →→ ←← correr',
   'zone.interior': 'Interior de la casa',
   'zone.patio': 'Patio y cementerio',

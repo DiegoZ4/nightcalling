@@ -29,8 +29,10 @@ export const RUN_ATTACK_DAMAGE = 15; // Supuesto
 export const JUMP_DURATION_MS = 500; // Supuesto
 export const JUMP_HEIGHT = 60; // Supuesto
 export const JUMP_ATTACK_SPEED = 200; // Supuesto
-export const POWER_BAR_MAX = 100;
-export const POWER_BAR_TEST_VALUE = 100; // Barra simulada hasta 07-hud
+export const LIVES = 3;
+export const POWER_MAX = 100; // Supuesto
+export const POWER_PER_HIT = 5; // Supuesto
+export const POWER_BAR_TEST_VALUE = 100; // Barra simulada del escenario de pruebas (StageScene)
 
 export const ACTIVE_CHARACTER = 'momia';
 export const VENDAS_HEAL_PER_HIT = 2; // Supuesto
